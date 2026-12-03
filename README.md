@@ -1,6 +1,6 @@
 # joellithgow.com
 
-Personal portfolio site for Joel Lithgow — creative technologist. Built with Astro (SSG) and backed by a self-hosted headless CMS called [Astraeus](https://github.com/ASneakyToast/astraeus).
+Personal portfolio site for Joel Lithgow — creative technologist. Built with Astro (SSG) and backed by a self-hosted headless CMS called [Astraeus](https://github.com/joellithgow95/astraeus).
 
 ---
 
@@ -74,7 +74,7 @@ joellithgow/
 
 - [Bun](https://bun.sh)
 - Docker and Docker Compose
-- The [astraeus](https://github.com/ASneakyToast/astraeus) monorepo checked out as a sibling directory (`../astraeus/`)
+- The [astraeus](https://github.com/joellithgow95/astraeus) monorepo checked out as a sibling directory (`../astraeus/`)
 
 ### First-time setup
 
@@ -184,4 +184,4 @@ The Astro frontend deploys automatically to Netlify on push to `main`. The build
 
 ---
 
-**Joel Lithgow** — [joellithgow.com](https://joellithgow.com) · [LinkedIn](https://linkedin.com/in/joellithgow) · [GitHub](https://github.com/ASneakyToast)
+**Joel Lithgow** — [joellithgow.com](https://joellithgow.com) · [LinkedIn](https://linkedin.com/in/joellithgow) · [GitHub](https://github.com/joellithgow95)

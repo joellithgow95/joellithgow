@@ -15,7 +15,7 @@ links:
     description: "Explores how mutualisms—reciprocal relationships between species—shape life and evolution. The inspiration behind the Symbiotic Survival mod."
     tags: ["books", "ecology", "mutualism", "science", "biology", "inspiration"]
     dateAdded: 2025-10-06
-  - url: "https://github.com/ASneakyToast/minecraft-mutualisms-mod"
+  - url: "https://github.com/joellithgow95/minecraft-mutualisms-mod"
     title: "Symbiotic Survival - Minecraft Mod"
     description: "The Minecraft mod itself - teaching ecological mutualism through gameplay. Built with Claude Code using the Fabric mod loader for Minecraft Java 1.21+."
     tags: ["projects", "minecraft", "modding", "open-source", "game-development", "fabric"]
@@ -60,7 +60,7 @@ The fact that I could go from "I need a yucca moth sprite" to having one in my i
 
 ## What We Built: Symbiotic Survival
 
-The mod is called [Symbiotic Survival](https://github.com/ASneakyToast/minecraft-mutualisms-mod), and it's about teaching players that understanding and preserving natural partnerships is more rewarding than exploitation.
+The mod is called [Symbiotic Survival](https://github.com/joellithgow95/minecraft-mutualisms-mod), and it's about teaching players that understanding and preserving natural partnerships is more rewarding than exploitation.
 
 ### The Honeyguide
 
