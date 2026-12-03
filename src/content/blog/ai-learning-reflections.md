@@ -44,7 +44,7 @@ Over the past [TIME PERIOD], I've been deeply immersed in learning and working w
 - **Key insight:** AI can help you think systematically about creative workflows, not just implement them
 
 ### 5. Game Development & Rapid Prototyping
-**Project:** [Symbiotic Survival - Minecraft Mutualism Mod](https://github.com/ASneakyToast/minecraft-mutualisms-mod)
+**Project:** [Symbiotic Survival - Minecraft Mutualism Mod](https://github.com/joellithgow95/minecraft-mutualisms-mod)
 - **What worked:** Vibe coding a complex game mod in hours using domain-specific AI workflows
 - **Key insight:** Claude adapts its approach based on domain—game dev gets incremental, placeholder-driven prototyping that prioritizes testing mechanics over polish
 - **Full story:** [Building a Minecraft Mutualism Mod Dev Journal](./minecraft-mutualism-mod-devlog.md)
@@ -272,7 +272,7 @@ Read the full story: [Building a Minecraft Mutualism Mod Dev Journal](./minecraf
 - [Current Portfolio](CURRENT_PORTFOLIO_LINK) - Showcasing AI-assisted design and development
 - [Interactive Snake Game](SNAKE_GAME_LINK) - Creative collaboration between human and AI
 - [Artwork Gallery](ARTWORK_GALLERY_LINK) - AI-assisted content management implementation
-- [Symbiotic Survival Minecraft Mod](https://github.com/ASneakyToast/minecraft-mutualisms-mod) - Game development prototyping with domain-specific AI workflows ([dev journal](./minecraft-mutualism-mod-devlog.md))
+- [Symbiotic Survival Minecraft Mod](https://github.com/joellithgow95/minecraft-mutualisms-mod) - Game development prototyping with domain-specific AI workflows ([dev journal](./minecraft-mutualism-mod-devlog.md))
 - [He's Going the Distance Minecraft Mod](./minecraft-distance-mod-devlog.md) - Fast-iteration gameplay mod development and co-op playtesting
 
 ### GitHub Issues & Discussions
