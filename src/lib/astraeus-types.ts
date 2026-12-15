@@ -149,7 +149,18 @@ export interface ProjectPage {
   featured?: boolean;
   tags?: string[] | null;
   body_blocks?: BodyBlock[] | null;
+  /** Slug of the experience_entry whose card shows this project as a tile; absent → Selected Work. */
+  experience?: string;
+  /** The tile in its experience card: the full-width flagship, or a text tile; absent → TILE_SIZE.STANDARD. */
+  tile_size?: TileSize;
 }
+
+export const TILE_SIZE = {
+  FEATURE: 'feature',
+  STANDARD: 'standard',
+} as const;
+
+export type TileSize = (typeof TILE_SIZE)[keyof typeof TILE_SIZE];
 
 export interface ExperienceEntry {
   slug: string;

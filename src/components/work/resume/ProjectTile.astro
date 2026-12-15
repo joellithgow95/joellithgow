@@ -1,0 +1,190 @@
+---
+/**
+ * ProjectTile — one project_page as a tile in its experience entry's card on /work.
+ *
+ * The card has one flagship and a few supporting tiles, so a reader lands on the flagship
+ * and then scans one line per supporting project:
+ *   feature   full width: image left; type, title, the proof line (`impact`) in the accent
+ *   standard  text only: type, then `impact` as the headline — the outcome, not a summary
+ * Detail (metrics, steps, paragraphs) lives on the case study page, not here. A project
+ * with no `impact` falls back to its title.
+ */
+import type { AstraeusDocument, ProjectPage, TileSize } from '@lib/astraeus-types';
+import { TILE_SIZE } from '@lib/astraeus-types';
+import Video from '@components/ui/Video.astro';
+
+export interface Props {
+  project: AstraeusDocument<ProjectPage>;
+}
+
+const { project } = Astro.props;
+
+const size: TileSize = project.tile_size ?? TILE_SIZE.STANDARD;
+const isFeature = size === TILE_SIZE.FEATURE;
+const hero = isFeature ? project.hero_media || null : null;
+const href = `/work/${project.slug}`;
+---
+
+<article
+  class:list={['project-tile', `project-tile--${size}`]}
+  data-cms-id={project._id}
+  data-cms-type="project_page"
+>
+  <a href={href} class="project-tile-link">
+    {hero && (
+      <div class="project-tile-visual">
+        {hero.type === 'video' ? (
+          <Video src={hero.src} fallbackSrc={hero.fallbackSrc} poster={hero.poster} controls={false} />
+        ) : (
+          <img src={hero.src} alt={hero.alt} loading="lazy" />
+        )}
+      </div>
+    )}
+
+    <div class="project-tile-body">
+      <span class="pt-type">{project.project_type}</span>
+
+      {isFeature ? (
+        <>
+          <h4 class="pt-title" data-cms-field="title">{project.title}</h4>
+          {project.impact && <p class="pt-proof" data-cms-field="impact">{project.impact}</p>}
+        </>
+      ) : (
+        <h4 class="pt-hook" data-cms-field={project.impact ? 'impact' : 'title'}>
+          {project.impact || project.title}
+        </h4>
+      )}
+
+      <span class="pt-cta" aria-hidden="true">case study →</span>
+    </div>
+  </a>
+</article>
+
+<style>
+  @import '../../../styles/tokens.css';
+  @import '../../../styles/themes.css';
+
+  .project-tile {
+    min-width: 0;
+    border: var(--border-width) solid var(--gradient-primary-subtle);
+    background: var(--bg-primary);
+    box-shadow: var(--shadow-md);
+    transition: transform var(--duration-base) var(--ease-out),
+                box-shadow var(--duration-base) var(--ease-out);
+  }
+  .project-tile:hover,
+  .project-tile:focus-within {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* The flagship takes the whole row of RoleCard's 2-column grid. */
+  .project-tile--feature { grid-column: 1 / -1; }
+
+  .project-tile-link {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+  }
+  .project-tile--feature .project-tile-link {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+
+  .project-tile-visual {
+    overflow: hidden;
+    min-height: 300px;
+    border-right: var(--border-width) solid var(--gradient-primary-subtle);
+    background: var(--bg-secondary);
+  }
+  .project-tile-visual :global(img),
+  .project-tile-visual :global(video) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .project-tile-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    padding: var(--space-lg);
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .project-tile--feature .project-tile-body {
+    justify-content: center;
+    gap: var(--space-md);
+    padding: var(--space-xl);
+  }
+
+  .pt-type {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-wide);
+    color: var(--text-secondary);
+  }
+
+  .pt-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-weight: var(--font-semibold);
+    font-size: var(--heading-md);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    color: var(--text-primary);
+  }
+
+  /* The flagship's one piece of proof: the only accent text in the card besides the dates. */
+  .pt-proof {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-lg);
+    line-height: var(--leading-relaxed);
+    color: var(--accent-primary);
+  }
+
+  /* A supporting tile's headline is its outcome. */
+  .pt-hook {
+    margin: 0;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-weight: var(--font-semibold);
+    font-size: var(--text-lg);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    color: var(--text-primary);
+  }
+
+  .pt-cta {
+    margin-top: auto;
+    padding-top: var(--space-xs);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-wide);
+    color: var(--accent-primary);
+  }
+  .project-tile--feature .pt-cta { margin-top: 0; }
+
+  /* Small screens: the flagship stacks, image on top. */
+  @media (max-width: 720px) {
+    .project-tile--feature .project-tile-link { grid-template-columns: minmax(0, 1fr); }
+    .project-tile-visual {
+      min-height: 220px;
+      border-right: none;
+      border-bottom: var(--border-width) solid var(--gradient-primary-subtle);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project-tile { transition: none; }
+    .project-tile:hover,
+    .project-tile:focus-within { transform: none; box-shadow: var(--shadow-md); }
+  }
+</style>
