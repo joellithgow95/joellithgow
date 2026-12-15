@@ -1,22 +1,40 @@
 ---
 /**
  * RoleCard — one experience_entry rendered as a block: title/company/date meta,
- * optional description, responsibilities as a card grid, and an achievements
- * highlight list. Chrome/tone come from tokens + themes (Log design language).
+ * description, its projects as tiles (ProjectTile: one full-width flagship, then text
+ * tiles), and responsibilities as a plain bullet list. The bullets sum up the job for a
+ * reader who opens no case study, so every role has them; résumés print them too
+ * (applications/[slug]/resume). With projects, the description is the card's message
+ * (lede) and the tiles stand in for the achievements list.
+ * Chrome/tone come from tokens + themes (Log design language).
  */
-import type { ExperienceEntry } from '@lib/astraeus-types';
-import ResponsibilityCard from './ResponsibilityCard.astro';
+import type { AstraeusDocument, ExperienceEntry, ProjectPage } from '@lib/astraeus-types';
+import ProjectTile from './ProjectTile.astro';
 
 export interface Props {
   entry: ExperienceEntry;
+  /** Projects whose `experience` is this entry's slug, already sorted by number. */
+  projects?: AstraeusDocument<ProjectPage>[];
 }
 
-const { entry } = Astro.props;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// Years only (mirrors the resume; CMS start_date may be "2026-04").
-const startYear = entry.start_date.split('-')[0];
-const endYear = entry.end_date ? entry.end_date.split('-')[0] : 'Present';
-const dateRange = `${startYear} – ${endYear}`;
+const { entry, projects = [] } = Astro.props;
+const hasProjects = projects.length > 0;
+
+// CMS dates are "2017" or "2017-03". Months show only when both ends have one
+// ("Apr – Dec 2026"); otherwise years, as the résumé does.
+const [startYear, startMonth] = entry.start_date.split('-');
+const [endYear, endMonth] = entry.end_date ? entry.end_date.split('-') : [];
+const monthName = (month: string) => MONTHS[Number(month) - 1];
+
+let dateRange = `${startYear} – ${endYear ?? 'Present'}`;
+if (startMonth && endMonth) {
+  dateRange =
+    startYear === endYear
+      ? `${monthName(startMonth)} – ${monthName(endMonth)} ${endYear}`
+      : `${monthName(startMonth)} ${startYear} – ${monthName(endMonth)} ${endYear}`;
+}
 const employmentType = entry.employment_type.replace(/-/g, ' ');
 
 const responsibilities = entry.responsibilities ?? [];
@@ -35,15 +53,23 @@ const achievements = entry.achievements ?? [];
     </div>
   </header>
 
-  {entry.description && <p class="role-desc">{entry.description}</p>}
+  {entry.description && (
+    <p class:list={['role-desc', hasProjects && 'role-desc--lede']}>{entry.description}</p>
+  )}
 
-  {responsibilities.length > 0 && (
-    <div class="responsibility-grid">
-      {responsibilities.map((text) => <ResponsibilityCard text={text} />)}
+  {hasProjects && (
+    <div class="project-tiles">
+      {projects.map((project) => <ProjectTile project={project} />)}
     </div>
   )}
 
-  {achievements.length > 0 && (
+  {responsibilities.length > 0 && (
+    <ul class="responsibility-list">
+      {responsibilities.map((text) => <li>{text}</li>)}
+    </ul>
+  )}
+
+  {!hasProjects && achievements.length > 0 && (
     <div class="role-achievements">
       <span class="achievements-label">Highlights</span>
       <ul class="achievement-list">
@@ -108,13 +134,32 @@ const achievements = entry.achievements ?? [];
     color: var(--text-secondary);
     margin: 0;
   }
+  /* Beside project tiles the description is the card's message: say it once, larger. */
+  .role-desc--lede {
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+    color: var(--text-primary);
+    max-width: 46ch;
+  }
 
-  /* Responsibilities as a card grid. */
-  .responsibility-grid {
+  /* Flagship first across the full width (ProjectTile), then text tiles two by two. */
+  .project-tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-md);
   }
+
+
+  /* Responsibilities as a plain bullet list; only projects get cards. */
+  .responsibility-list {
+    margin: 0;
+    padding-left: var(--space-lg);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    line-height: var(--leading-relaxed);
+    color: var(--text-primary);
+  }
+  .responsibility-list li + li { margin-top: var(--space-xs); }
 
   /* Achievements — accent-barred highlight list. */
   .role-achievements {
@@ -145,5 +190,6 @@ const achievements = entry.achievements ?? [];
   @media (max-width: 600px) {
     .role-card-head { flex-direction: column; }
     .role-card-meta { align-items: flex-start; }
+    .project-tiles { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

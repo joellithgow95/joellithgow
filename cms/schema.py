@@ -114,6 +114,19 @@ def register_documents(cms: CMS) -> None:
         featured: bool = BoolField(default=False)
         tags: list | None = TagsField()
         body_blocks: list | None = JSONField()
+        # Where the project shows on /work: as a tile inside this experience entry's card, or
+        # under Selected Work when empty. Holds an experience_entry slug (there's no reference field).
+        experience: str = TextField(
+            max_length=300,
+            label="Experience",
+            help_text="Slug of the experience entry this project sits under on /work. Empty: Selected Work.",
+        )
+        # The tile's one line is `impact`: a plain-English outcome, the reason to click.
+        tile_size: str = SelectField(
+            choices=["feature", "standard"],
+            label="Tile",
+            help_text="feature: the experience card's full-width flagship, with its image. standard: a text tile. Empty means standard.",
+        )
 
     @cms.document("experience_entry")
     class ExperienceEntryDocument:

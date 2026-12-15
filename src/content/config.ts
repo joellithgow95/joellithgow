@@ -135,6 +135,8 @@ const projectPageSchema = z.object({
   featured: z.boolean().optional(),
   tags: z.array(z.string()).optional(),
   body_blocks: z.array(bodyBlockSchema).optional(),
+  experience: z.string().optional(),
+  tile_size: z.enum(['feature', 'standard']).optional(),
   // CMS metadata
   _id: z.string(),
   _published: z.boolean().optional(),

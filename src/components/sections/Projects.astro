@@ -6,13 +6,16 @@ import ProjectRow from '@components/work/ProjectRow.astro';
 export interface Props {
   featuredOnly?: boolean;
   limit?: number;
+  /** Project slugs already shown elsewhere on the page (e.g. as role tiles on /work). */
+  exclude?: string[];
 }
 
-const { featuredOnly = true, limit } = Astro.props;
+const { featuredOnly = true, limit, exclude = [] } = Astro.props;
 
 // fetchProjects returns published projects sorted by number.
 const allProjects = await fetchProjects();
 let projects = featuredOnly ? allProjects.filter((project) => project.featured) : allProjects;
+projects = projects.filter((project) => !exclude.includes(project.slug));
 
 if (limit && limit > 0) {
   projects = projects.slice(0, limit);

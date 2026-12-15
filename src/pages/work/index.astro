@@ -5,7 +5,7 @@ import ThemeModal from '@components/modals/ThemeModal.astro';
 import ResumeHeader from '@components/work/resume/ResumeHeader.astro';
 import RoleCard from '@components/work/resume/RoleCard.astro';
 import SkillsRail from '@components/work/resume/SkillsRail.astro';
-import { fetchExperience } from '@lib/astraeus';
+import { fetchExperience, fetchProjects } from '@lib/astraeus';
 import { education } from '@/data/resume';
 import '../../styles/log.css';
 
@@ -16,6 +16,16 @@ const pageDescription =
 // fetchExperience already sorts by start_date desc. The landing curates to the
 // featured roles; per-application resumes use show_on_resume separately.
 const roles = (await fetchExperience()).filter((entry) => entry.featured);
+
+// A featured project sits as a tile in the card of the role its `experience` names.
+// Projects with no role, or whose role isn't shown here, fall through to Selected Work.
+const featuredProjects = (await fetchProjects()).filter((project) => project.featured);
+const roleSlugs = new Set(roles.map((role) => role.slug));
+const projectsForRole = (slug: string) => featuredProjects.filter((project) => project.experience === slug);
+const tiledProjectSlugs = featuredProjects
+  .filter((project) => project.experience && roleSlugs.has(project.experience))
+  .map((project) => project.slug);
+const hasSelectedWork = featuredProjects.some((project) => !tiledProjectSlugs.includes(project.slug));
 ---
 
 <BaseLayout title={pageTitle} description={pageDescription}>
@@ -28,17 +38,19 @@ const roles = (await fetchExperience()).filter((entry) => entry.featured);
           <h2 id="experience-heading" class="block-title">Experience</h2>
           {roles.length > 0 ? (
             <div class="role-list">
-              {roles.map((entry) => <RoleCard entry={entry} />)}
+              {roles.map((entry) => <RoleCard entry={entry} projects={projectsForRole(entry.slug)} />)}
             </div>
           ) : (
             <p class="section-empty">No experience entries found.</p>
           )}
         </section>
 
-        <section class="resume-block" aria-labelledby="work-heading">
-          <h2 id="work-heading" class="block-title">Selected Work</h2>
-          <Projects featuredOnly={true} />
-        </section>
+        {hasSelectedWork && (
+          <section class="resume-block" aria-labelledby="work-heading">
+            <h2 id="work-heading" class="block-title">Selected Work</h2>
+            <Projects featuredOnly={true} exclude={tiledProjectSlugs} />
+          </section>
+        )}
       </div>
 
       <aside class="sidebar">
