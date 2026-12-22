@@ -11,7 +11,6 @@ from starlette.routing import Route
 from cms.site_deploy import SiteDeployConfig, deploy_hook, rebuild
 
 DISPATCH = "https://api.github.com/repos/joellithgow95/joellithgow/actions/workflows/deploy-site.yml/dispatches"
-NETLIFY = "https://api.netlify.com/build_hooks/HOOK"
 
 
 def app_for(config: SiteDeployConfig) -> httpx.AsyncClient:
@@ -23,14 +22,12 @@ def app_for(config: SiteDeployConfig) -> httpx.AsyncClient:
 
 
 @pytest.mark.asyncio
-async def test_rebuild_fires_every_configured_target():
-    config = SiteDeployConfig(netlify_hook_url=NETLIFY, github_token="TOKEN")
+async def test_rebuild_dispatches_github_workflow():
+    config = SiteDeployConfig(github_token="TOKEN")
     with respx.mock:
-        netlify = respx.post(NETLIFY).respond(200)
         github = respx.post(DISPATCH).respond(204)
         async with httpx.AsyncClient() as client:
-            assert await rebuild(config, client) == {"netlify": 200, "github": 204}
-    assert netlify.called
+            assert await rebuild(config, client) == {"github": 204}
     sent = github.calls.last.request
     assert sent.headers["Authorization"] == "Bearer TOKEN"
     assert sent.content == b'{"ref":"main"}'
@@ -40,9 +37,8 @@ async def test_rebuild_fires_every_configured_target():
 async def test_rebuild_skips_unset_targets():
     assert not SiteDeployConfig().configured
     with respx.mock:
-        respx.post(DISPATCH).respond(204)
         async with httpx.AsyncClient() as client:
-            assert await rebuild(SiteDeployConfig(github_token="T"), client) == {"github": 204}
+            assert await rebuild(SiteDeployConfig(), client) == {}
 
 
 @pytest.mark.asyncio

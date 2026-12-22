@@ -358,52 +358,6 @@ const jsonLd = {
           </section>
         )}
 
-        {/* Card prototype the editor copies for each unpublished post (see
-            astraeus embed/drafts.js). Same markup and classes as the full post
-            card above, so it is styled the same; data-cms-fill says which field
-            fills which element. The live editor's draft preview
-            (src/scripts/draft-preview.ts) fills the rest from the draft: the hero
-            image, slices, definition quotes, tags and the beat form, using the
-            same code as the build (src/lib/slice-html.ts, src/lib/feed-card.ts).
-            [data-cms-preview-protos] holds styled pieces for it to clone. Never
-            visible: <template> contents don't render. On every quarter page: a
-            draft is drawn on the page its date falls in. */}
-        <template data-cms-draft-template="blog_post">
-          <article class="log-record" data-type="post">
-            <div class="record-body">
-              <time class="record-date" data-cms-fill="publish_date" data-cms-fill-format="date"></time>
-              <Card variant="flat" as="article" class="featured-post-card" data-post-type="post">
-                <h2 class="post-title">
-                  <span class="post-title-text" data-cms-field="title" data-cms-fill="title"></span>
-                </h2>
-                <div class="post-hero-image" data-cms-preview="image" hidden></div>
-                <div class="post-slices" data-cms-preview="lead"></div>
-                <p class="post-description" data-cms-field="description" data-cms-fill="description"></p>
-                <div
-                  class="post-excerpt-preview"
-                  data-cms-field="body_markdown"
-                  data-cms-collapsible=""
-                  data-cms-fill="body_markdown"
-                  data-cms-fill-format="excerpt"
-                />
-                <div class="post-slices" data-cms-preview="quotes"></div>
-                <div class="post-slices" data-cms-slices></div>
-                <div class="post-tags" data-cms-preview="tags" hidden></div>
-                <div data-cms-preview-protos hidden>
-                  <a class="post-title-link" data-proto="title-link" target="_blank" rel="noopener noreferrer"></a>
-                  <span class="post-title-ext" data-proto="title-ext" aria-label="external link"> ↗</span>
-                  <span class="post-title-text" data-proto="title-text"></span>
-                  <span class="title-quote" data-proto="title-quote">“</span>
-                  <blockquote class="post-quote" data-proto="quote"></blockquote>
-                  <div class="post-content-preview full-content" data-proto="link-description"><p></p></div>
-                  <img data-proto="image" alt="" loading="lazy" />
-                  <Badge variant="tag" href="/blog/tags/" size="sm" data-proto="tag">#</Badge>
-                </div>
-              </Card>
-            </div>
-          </article>
-        </template>
-
         {/* Quarter timeline — ←/→ page through 2-year blocks (client-side); click a Q# to open it */}
         {timeline.length > 1 && (
           <nav class="q-nav" aria-label="Browse by quarter" data-q-nav data-block-index={currentBlockIndex}>
@@ -474,9 +428,6 @@ const jsonLd = {
   <PerformanceOptimizer />
 
   <script>
-    // The live editor's draft preview: the site's half (listens only; see the file)
-    import '../../scripts/draft-preview';
-
     // Wire up nature photo grids to the image gallery lightbox
     document.querySelectorAll('.nature-photo-grid').forEach((grid) => {
       const urls = JSON.parse((grid as HTMLElement).dataset.galleryUrls || '[]');

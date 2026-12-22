@@ -1,18 +1,21 @@
 # joellithgow.com — Claude Code context
 
-Personal portfolio site for Joel Lithgow. Astro SSG frontend + self-hosted Astraeus CMS on a k3s cluster (`jlithgow-ops`). EC2 is a fallback until retired.
+Personal portfolio site for Joel Lithgow. Astro SSG frontend (Cloudflare Workers static assets) + tailnet-only Astraeus CMS on a k3s cluster (`jlithgow-ops`), signed in with Pocket ID (`auth.joellithgow.com`).
 
 ---
 
 ## Where prod runs
 
-Since 2026-10-01 prod (`cms.joellithgow.com`) runs in the k3s cluster, managed in `~/Code/personal/jlithgow-ops` (`cluster/apps/astraeus-cms/`), **not on EC2**. EC2 still runs the old prod stack as a fallback and serves `cms-staging`, but gets no prod traffic and its data is stale.
+Prod runs in the k3s cluster (`jlithgow-ops`, `cluster/apps/astraeus-cms/`), **tailnet-only** at `http://hetzner-cloud:5200` (with `mcp-proxy` on `http://hetzner-cloud:5201`). Nothing on the CMS or MCP servers is exposed on a public tunnel.
 
-- **Deploy CMS code:** merge to `main` (`build-cms.yml` pushes `ghcr.io/joellithgow95/joellithgow-cms:jl-<joellithgow sha>-astraeus-<astraeus sha>`), then bump the image pin in jlithgow-ops (`deployment.yaml`, `mcp.yaml`) to that tag and merge. Pin the `jl-…` tag, not `astraeus-<sha>`: that one only changes with astraeus, so a pin on it keeps the node's cached image. Argo syncs it. Never `make prod-deploy` for this — it targets EC2.
-- **Config / secrets:** `secrets.enc.yaml` (sops) in jlithgow-ops. Pods read it as plain env vars, so after a change run `kubectl -n astraeus rollout restart deploy/astraeus-cms`.
-- **Collab verification (ADR 024):** `CMS_VERIFY_COLLAB=1` makes the editor's WebSocket apply every step on the server instead of trusting the editor's copy of the document, refuse steps that break the schema, and serve catch-up after a reconnect. Off by default; set it in the pod env in jlithgow-ops and restart. It refuses a rich-text field whose stored JSON does not fit the editor's schema (for example a mark the schema lacks), so edits to such a document fail until it is fixed. Turn it back off by unsetting the variable.
-- **Backups:** Litestream streams `content.db` to R2 (`jlithgow-ops-backups`, `astraeus-cms/prod/content.db`) and restores it into an empty volume on pod start. It replicates the whole file, so the gateway sync state (cursor and job history; see *Gateways*) is in the backup too.
-- **EC2-only `make` targets** (`db-sync`, `backup`, `prod-deploy`, `prod-restart`, `mcp-deploy`, `caddy-deploy`, `cron-install`, `staging-*`) act on the fallback box. `make db-sync` pulls EC2's *stale* backup, not live prod, until it is repointed at R2.
+- **Deploy CMS code:** merge to `main` (`build-cms.yml` pushes `ghcr.io/joellithgow95/joellithgow-cms:jl-<joellithgow sha>-astraeus-<astraeus sha>`), then bump the image pin in jlithgow-ops (`deployment.yaml`, `mcp.yaml`, `gateways-daily.yaml`, `music-month.yaml`) to that tag and merge. Argo syncs it.
+- **Config / secrets:** `secrets.enc.yaml` (sops) in jlithgow-ops. Pods read it as plain env vars, so after a change run `kubectl -n astraeus rollout restart deploy/astraeus-cms`. Pocket ID OIDC credentials live in the `astraeus-oidc` Secret managed by `pocket-id-bootstrap`.
+- **Auth:** `read_auth=True` on `CMS` and `require_read_auth=True` on `/media` — nothing is anonymously readable. Browser sessions sign in via Pocket ID OIDC (`auth.joellithgow.com`, PKCE + `CMS_OIDC_ALLOWED_SUBJECTS`). Machine/CI access uses `CMS_API_KEY` / `MEDIA_API_KEY` / `MCP_TOKEN`.
+- **Collab verification (ADR 024):** `CMS_VERIFY_COLLAB=1` applies rich-text collab steps on the server.
+- **Backups:** Litestream streams `content.db` and `media.db` to R2 (`jlithgow-ops-backups`, `astraeus-cms/prod/*.db`) and restores them into an empty volume on pod start. To get live prod locally, run `litestream restore` from R2.
+- **Public media:** post images point directly at `https://media.joellithgow.com/derivatives/...` (pre-rendered on upload into `jlithgow-media-public`). The public static site never hits the CMS pod.
+- **Site builds:** `.github/workflows/deploy-site.yml` joins Tailscale ephemerally via GitHub OIDC (`tag:ci-site-build`, reaching `hetzner-cloud:5200` only), fetches content with `ASTRAEUS_API_KEY`, and deploys to Cloudflare Workers. Publishing fires the workflow via `/api/site-deploy`.
+- **Editing:** edit in the tailnet shell at `http://hetzner-cloud:5200/editor/` (no cross-origin `embed.js` inline editor on the public site).
 
 ---
 
