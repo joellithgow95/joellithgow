@@ -21,7 +21,7 @@ Personal portfolio site for Joel Lithgow — creative technologist. Built with A
 ```
 
 - **Frontend**: Astro 5 static site, deployed to Cloudflare Workers Static Assets by `.github/workflows/deploy-site.yml`. Fetches all content via Astro Content Layer loaders at build time over an ephemeral Tailscale OIDC connection — no client-side CMS calls.
-- **CMS**: Astraeus (`starlette-cms`) running tailnet-only on the k3s cluster (`http://hetzner-cloud:5200`, managed in `jlithgow-ops`), with Pocket ID passkey OIDC login (`auth.joellithgow.com`), `read_auth=True`, and direct `https://media.joellithgow.com` R2 renditions.
+- **CMS**: Astraeus (`starlette-cms`) running tailnet-only on the k3s cluster (`http://hetzner-cloud:30820`, managed in `jlithgow-ops`), with Pocket ID passkey OIDC login (`auth.joellithgow.com`), `read_auth=True`, and direct `https://media.joellithgow.com` R2 renditions.
 - **Gateways**: Python workers that pull external data (Spotify liked tracks/albums, iNaturalist observations) into the CMS as published data documents, synced daily by a CronJob in `jlithgow-ops`. Posts show that data through slices (see `docs/blog-conventions.md`).
 - **Backups**: Prod `content.db` and `media.db` are streamed continuously to Cloudflare R2 by Litestream (`jlithgow-ops-backups`) and restored on pod start.
 

@@ -7,7 +7,7 @@
 #
 # Reaching the tailnet-only CMS: when TS_SITE_BUILD_CLIENT_ID is set, the runner
 # joins Tailscale ephemerally via GitHub OIDC as `tag:ci-site-build` (which the
-# tailnet ACL permits to reach only hetzner-cloud:5200). No long-lived Tailscale
+# tailnet ACL permits to reach only hetzner-cloud:30820). No long-lived Tailscale
 # auth key is stored in GitHub. See jlithgow-ops/docs/ci-site-build.md.
 #
 # Repo secrets: CLOUDFLARE_API_TOKEN (Workers Scripts: Edit on the account only),
@@ -46,7 +46,7 @@ jobs:
       contents: read
       id-token: write # GitHub OIDC token for ephemeral Tailscale join
     env:
-      ASTRAEUS_URL: ${{ vars.ASTRAEUS_URL || 'http://hetzner-cloud:5200' }}
+      ASTRAEUS_URL: ${{ vars.ASTRAEUS_URL || 'http://hetzner-cloud:30820' }}
       ASTRAEUS_API_KEY: ${{ secrets.ASTRAEUS_API_KEY }}
       # Fail the build rather than publish an empty site (see astraeus-loader.ts).
       REQUIRE_CMS_CONTENT: '1'
