@@ -20,35 +20,45 @@ from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse, RedirectResponse
 from starlette.routing import Mount, Route
-from starlette_cms import CMS
+from starlette_cms import CMS, OIDCConfig
 from starlette_cms.auth import check_session_auth, require_auth
 from starlette_editor import Editor
 from starlette_cms_gateways.admin import GatewayAdmin
 from astraeus_portal import Portal, PortalApp
 from cms.media import MOUNT_PATH as MEDIA_MOUNT_PATH, build_media
-from cms.oauth import OAuthSettings, build_oauth_routes
 from cms.schema import register_blocks, register_documents
 from cms.site_deploy import SiteDeployConfig, deploy_hook, rebuild
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///./cms/data/content.db")
 API_KEY = os.environ.get("CMS_API_KEY", "dev-secret")
 
-# Session auth for the inline editor.
-# CMS_SESSION_SECRET: random secret for signing session tokens.
-# CMS_ADMIN_USERS: JSON object mapping username → bcrypt hash, e.g.
-#   {"joel": "$2b$12$..."}
+# Session auth for the admin shell.
+# CMS_SESSION_SECRET: random secret for signing session tokens (written by
+# Pocket ID's bootstrap Job in prod, or set locally for dev).
+# CMS_ADMIN_USERS: optional JSON mapping username -> bcrypt hash (local dev only).
 SESSION_SECRET = os.environ.get("CMS_SESSION_SECRET")
 _admin_users_raw = os.environ.get("CMS_ADMIN_USERS")
 ADMIN_USERS: dict[str, str] | None = json.loads(_admin_users_raw) if _admin_users_raw else None
 
-# OAuth for the Claude app's MCP connectors (cms/oauth.py). All three secrets are
-# needed; with any missing the OAuth routes are not mounted and /mcp stays
-# bearer-token only. OAUTH_CLIENT_ID / OAUTH_CLIENT_SECRET are what you paste into
-# the connector's Client ID / Client secret fields.
-OAUTH_CLIENT_ID = os.environ.get("OAUTH_CLIENT_ID")
-OAUTH_CLIENT_SECRET = os.environ.get("OAUTH_CLIENT_SECRET")
-OAUTH_ISSUER = os.environ.get("OAUTH_ISSUER", "https://cms.joellithgow.com")
-OAUTH_SIGNING_SECRET = os.environ.get("OAUTH_SIGNING_SECRET")
+# Pocket ID OIDC login (prod). Provisioned by jlithgow-ops's pocket-id-bootstrap
+# Job into the astraeus-oidc Secret.
+_oidc_issuer = os.environ.get("CMS_OIDC_ISSUER")
+_oidc_client_id = os.environ.get("CMS_OIDC_CLIENT_ID")
+_oidc_client_secret = os.environ.get("CMS_OIDC_CLIENT_SECRET")
+_oidc_subjects_raw = os.environ.get("CMS_OIDC_ALLOWED_SUBJECTS", "")
+OIDC_CONFIG: OIDCConfig | None = (
+    OIDCConfig(
+        issuer=_oidc_issuer,
+        client_id=_oidc_client_id,
+        client_secret=_oidc_client_secret,
+        allowed_subjects=frozenset(
+            s.strip() for s in _oidc_subjects_raw.split(",") if s.strip()
+        ),
+        redirect_uri=os.environ.get("CMS_OIDC_REDIRECT_URI") or None,
+    )
+    if _oidc_issuer and _oidc_client_id and _oidc_client_secret
+    else None
+)
 
 # Where a site rebuild goes (cms/site_deploy.py): the GitHub deploy workflow.
 # Set only where a rebuild should actually fire (prod) — leaving unset in
@@ -75,6 +85,7 @@ cms = CMS(
     mount_path="/",
     session_secret=SESSION_SECRET,
     admin_users=ADMIN_USERS,
+    oidc=OIDC_CONFIG,
     verify_collab=VERIFY_COLLAB,
     default_changeset=DEFAULT_CHANGESET,
 )
@@ -231,23 +242,8 @@ async def _old_portal_redirect(request: Request) -> RedirectResponse:
     return RedirectResponse(PORTAL_URL, status_code=308)
 
 
-oauth_routes = (
-    build_oauth_routes(
-        OAuthSettings(
-            client_id=OAUTH_CLIENT_ID,
-            client_secret=OAUTH_CLIENT_SECRET,
-            issuer=OAUTH_ISSUER,
-            session_secret=SESSION_SECRET,
-            signing_secret=OAUTH_SIGNING_SECRET,
-        )
-    )
-    if OAUTH_CLIENT_ID and OAUTH_CLIENT_SECRET and OAUTH_SIGNING_SECRET and SESSION_SECRET
-    else []
-)
-
 app = Starlette(
     routes=[
-        *oauth_routes,
         # The portal at the root: /, /apps.json and /app-bar.js. Spliced in, not
         # mounted, because the CMS is at / too and a Mount would take every path.
         *portal.routes,
