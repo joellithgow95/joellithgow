@@ -23,10 +23,7 @@ from starlette.routing import Mount, Route
 from starlette_cms import CMS
 from starlette_cms.auth import check_session_auth, require_auth
 from starlette_editor import Editor
-from starlette_cms_feedback import FeedbackAdmin
 from starlette_cms_gateways.admin import GatewayAdmin
-from starlette_chat import ChatAPI, register_editorial_blocks
-from starlette_chat.providers.openai import OpenAICompatibleProvider
 from astraeus_portal import Portal, PortalApp
 from cms.media import MOUNT_PATH as MEDIA_MOUNT_PATH, build_media
 from cms.oauth import OAuthSettings, build_oauth_routes
@@ -53,16 +50,9 @@ OAUTH_CLIENT_SECRET = os.environ.get("OAUTH_CLIENT_SECRET")
 OAUTH_ISSUER = os.environ.get("OAUTH_ISSUER", "https://cms.joellithgow.com")
 OAUTH_SIGNING_SECRET = os.environ.get("OAUTH_SIGNING_SECRET")
 
-# CORS origins for the inline editor embed script.
-# Allows the Astro site to make credentialed cross-origin requests to the CMS.
-# CMS_CORS_ORIGINS: comma-separated list, e.g. "http://localhost:4321,https://joellithgow.com"
-_cors_raw = os.environ.get("CMS_CORS_ORIGINS", "")
-CORS_ORIGINS: list[str] = [o.strip() for o in _cors_raw.split(",") if o.strip()]
-
-# Where a site rebuild goes (cms/site_deploy.py): Netlify's build hook and/or the
-# GitHub deploy workflow. Set only where a rebuild should actually fire (prod) —
-# leaving both unset in staging/local hides the button and makes /api/rebuild a
-# no-op, so those environments can't trigger a production deploy.
+# Where a site rebuild goes (cms/site_deploy.py): the GitHub deploy workflow.
+# Set only where a rebuild should actually fire (prod) — leaving unset in
+# local dev hides the button and makes /api/rebuild a no-op.
 SITE_DEPLOY = SiteDeployConfig.from_env()
 
 # ADR 024: apply collab steps on the server instead of trusting the editor's copy of
@@ -81,18 +71,16 @@ cms = CMS(
     database_url=DATABASE_URL,
     auth="apikey",
     api_key=API_KEY,
-    read_auth=False,
+    read_auth=True,
     mount_path="/",
     session_secret=SESSION_SECRET,
     admin_users=ADMIN_USERS,
-    cors_origins=CORS_ORIGINS,
     verify_collab=VERIFY_COLLAB,
     default_changeset=DEFAULT_CHANGESET,
 )
 
 register_documents(cms)
 register_blocks(cms)
-register_editorial_blocks(cms)  # system_prompt + model_config only — chat_session/chat_message go to chat.db
 
 
 async def trigger_rebuild(request: Request) -> JSONResponse:
@@ -178,19 +166,6 @@ gateway_admin = GatewayAdmin(
     portal_url=PORTAL_URL,
 )
 
-# Feedback and bug reports for Astraeus. Reports live in their own SQLite file
-# beside content.db (so the volume and Litestream cover it) and are only served
-# through auth-checked routes — the document API is public-read here.
-FEEDBACK_DB_PATH = Path(DATABASE_URL.removeprefix("sqlite:///")).with_name("feedback.db")
-feedback_admin = FeedbackAdmin(
-    cms=cms,
-    db_path=FEEDBACK_DB_PATH,
-    auth=lambda request: check_session_auth(request, cms),
-    portal_url=PORTAL_URL,
-)
-
-# LM Studio (local) or OpenAI — set OPENAI_API_KEY + OPENAI_BASE_URL to override.
-# Defaults to LM Studio at http://localhost:1234/v1.
 portal = Portal(
     apps=[
         PortalApp(
@@ -219,12 +194,6 @@ portal = Portal(
             description="Sync Spotify likes and iNaturalist sightings into the CMS",
             icon="🔄",
         ),
-        PortalApp(
-            name="Feedback",
-            path="/feedback/",
-            description="File and triage feedback and bug reports for Astraeus",
-            icon="🐛",
-        ),
     ],
     title="Joel Lithgow",
     header_links={
@@ -234,38 +203,9 @@ portal = Portal(
     auth=lambda request: check_session_auth(request, cms),
 )
 
-_chat_base_url = os.environ.get("OPENAI_BASE_URL", "http://localhost:1234/v1")
-_chat_api_key = os.environ.get("OPENAI_API_KEY", "lm-studio")
-_chat_model = os.environ.get("CHAT_MODEL", "local-model")
-_cms_base_url = os.environ.get("CMS_BASE_URL", "http://localhost:8000")
-
-# Separate SQLite DB for chat sessions + messages — keeps runtime state out of
-# the CMS document table (and out of the changeset panel).
-# Note: chat.db is NOT included in the make backup / make db-sync flow; chat
-# history is ephemeral. If persistent history matters later, extend
-# scripts/backup-prod-db.sh to also cp chat.db alongside content.db.
-CHAT_DB_URL = os.environ.get(
-    "CHAT_DB_URL", "sqlite:////app/joellithgow/cms/data/chat.db"
-)
-
-chat = ChatAPI(
-    cms_base_url=_cms_base_url,
-    cms_api_key=API_KEY,
-    provider=OpenAICompatibleProvider(
-        base_url=_chat_base_url,
-        api_key=_chat_api_key,
-        default_model=_chat_model,
-    ),
-    session_db_url=CHAT_DB_URL,
-    session_secret=SESSION_SECRET,  # validates cms_session cookie — no API key in HTML
-    cors_origins=CORS_ORIGINS,      # same origins as the CMS so cross-origin cookie auth works
-)
 
 @asynccontextmanager
 async def lifespan(app):
-    # Init chat.db tables before the first request
-    if chat._store is not None:
-        await chat._store.init_db()
     async with cms.lifespan_context(app):
         if media is None:
             yield
@@ -315,12 +255,9 @@ app = Starlette(
         Route("/admin/", endpoint=_old_portal_redirect, methods=["GET"]),
         _redirect("/editor/"),
         _redirect("/gateways/"),
-        _redirect("/feedback/"),
         *([_redirect(f"{MEDIA_MOUNT_PATH}/admin")] if media else []),
         Mount("/editor", app=editor.app),
         Mount("/gateways", app=gateway_admin.app),
-        Mount("/feedback", app=feedback_admin.app),
-        Mount("/chat", app=chat.app),
         # Above the catch-all, or the CMS answers /media first.
         *([Mount(MEDIA_MOUNT_PATH, app=media.app)] if media else []),
         Mount("/", app=cms.app),

@@ -20,7 +20,7 @@ def main(tmp_path, monkeypatch):
     """cms.main imported fresh against a scratch database, with one admin user."""
     users = {"joel": bcrypt.hashpw(b"pw", bcrypt.gensalt()).decode()}
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'content.db'}")
-    monkeypatch.setenv("CHAT_DB_URL", f"sqlite:///{tmp_path / 'chat.db'}")
+    monkeypatch.setenv("CMS_API_KEY", "test-api-key")
     monkeypatch.setenv("CMS_SESSION_SECRET", SECRET)
     monkeypatch.setenv("CMS_ADMIN_USERS", json.dumps(users))
     monkeypatch.delenv("MEDIA_BUCKET", raising=False)
@@ -43,7 +43,21 @@ async def test_home_is_the_portal_behind_the_login(main):
         home = await client.get("/")
         assert home.status_code == 200
         apps = (await client.get("/apps.json")).json()["apps"]
-        assert [a["path"] for a in apps] == ["/editor/", "/gateways/", "/feedback/"]
+        assert [a["path"] for a in apps] == ["/editor/", "/gateways/"]
+
+
+@pytest.mark.asyncio
+async def test_documents_api_requires_read_auth(main):
+    async with main.lifespan(main.app):
+        transport = ASGITransport(app=main.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+            assert (await client.get("/api/documents")).status_code == 401
+            ok_key = await client.get(
+                "/api/documents", headers={"Authorization": "Bearer test-api-key"}
+            )
+            assert ok_key.status_code == 200
+            client.cookies.set("cms_session", generate_session_token("joel", secret=SECRET))
+            assert (await client.get("/api/documents")).status_code == 200
 
 
 @pytest.mark.asyncio
@@ -51,7 +65,7 @@ async def test_every_admin_page_carries_the_app_bar(main):
     transport = ASGITransport(app=main.app)
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
         client.cookies.set("cms_session", generate_session_token("joel", secret=SECRET))
-        for path in ("/editor/", "/editor/shell", "/gateways/", "/feedback/"):
+        for path in ("/editor/", "/editor/shell", "/gateways/"):
             res = await client.get(path)
             assert res.status_code == 200, path
             assert '<script src="/app-bar.js" defer></script>' in res.text, path
@@ -66,7 +80,6 @@ async def test_old_and_bare_paths_still_land(main):
             ("/admin/", "/"),
             ("/editor", "/editor/"),
             ("/gateways", "/gateways/"),
-            ("/feedback", "/feedback/"),
         ):
             res = await client.get(path)
             assert (res.status_code, res.headers["location"]) == (308, to), path

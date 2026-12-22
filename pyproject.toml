@@ -5,7 +5,6 @@ requires-python = ">=3.12"
 dependencies = [
     "starlette-cms[mcp,collab-verify]>=0.4.0",
     "starlette-editor>=0.2.0",
-    "starlette-chat[openai]>=0.1.0",
     "uvicorn[standard]>=0.30.0",
     "piccolo[sqlite]>=1.0.0",
     "httpx>=0.27.0",
@@ -13,7 +12,6 @@ dependencies = [
     "markdown>=3.7",
     "pyyaml>=6.0",
     "starlette-cms-gateways>=0.1.0",
-    "starlette-cms-feedback[mcp]>=0.1.0",
     "spotipy>=2.23",
     "astraeus-otel>=0.1.0",
     "astraeus-portal>=0.1.0",
@@ -25,9 +23,7 @@ dependencies = [
 [tool.uv.sources]
 starlette-cms = { path = "../astraeus/packages/starlette-cms", editable = true }
 starlette-editor = { path = "../astraeus/packages/starlette-editor", editable = true }
-starlette-chat = { path = "../astraeus/packages/starlette-chat", editable = true }
 starlette-cms-gateways = { path = "../astraeus/packages/starlette-cms-gateways", editable = true }
-starlette-cms-feedback = { path = "../astraeus/packages/starlette-cms-feedback", editable = true }
 astraeus-otel = { path = "../astraeus/packages/astraeus-otel", editable = true }
 astraeus-portal = { path = "../astraeus/packages/astraeus-portal", editable = true }
 astraeus-media = { path = "../astraeus/packages/astraeus-media", editable = true }
