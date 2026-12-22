@@ -1,0 +1,58 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard"
+  ],
+  "enabledManagers": [
+    "pep621",
+    "npm",
+    "dockerfile",
+    "github-actions"
+  ],
+  "pinDigests": true,
+  "minimumReleaseAge": "3 days",
+  "labels": [
+    "dependencies"
+  ],
+  "prConcurrentLimit": 5,
+  "packageRules": [
+    {
+      "description": "Internal astraeus workspace packages are tracked via Dockerfile ASTRAEUS_REF",
+      "matchManagers": [
+        "pep621"
+      ],
+      "matchPackageNames": [
+        "starlette-cms",
+        "starlette-editor",
+        "starlette-cms-gateways",
+        "astraeus-media",
+        "astraeus-otel",
+        "astraeus-portal"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Group non-major Python dependency updates",
+      "matchManagers": [
+        "pep621"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "python-minor-patch"
+    },
+    {
+      "description": "Group non-major frontend JS dependency updates",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "frontend-minor-patch"
+    }
+  ]
+}
