@@ -82,14 +82,28 @@ def rewrite_value(
     return value, []
 
 
+def _get_with_retry(
+    client: httpx.Client, url: str, *, params: dict[str, Any] | None = None
+) -> httpx.Response:
+    """Retry once on stale HTTP/1.1 keep-alive resets."""
+    for attempt in range(2):
+        try:
+            res = client.get(url, params=params)
+            res.raise_for_status()
+            return res
+        except (httpx.ReadError, httpx.RemoteProtocolError):
+            if attempt == 1:
+                raise
+    raise AssertionError("unreachable")
+
+
 def list_all_documents(client: httpx.Client) -> list[dict[str, Any]]:
     """Fetch every document (published and draft) from the CMS."""
     docs: list[dict[str, Any]] = []
     offset = 0
     limit = 100
     while True:
-        res = client.get("/api/documents", params={"limit": limit, "offset": offset})
-        res.raise_for_status()
+        res = _get_with_retry(client, "/api/documents", params={"limit": limit, "offset": offset})
         data = res.json()
         page = data.get("documents", [])
         docs.extend(page)
@@ -132,9 +146,15 @@ def migrate_documents(
 
     for doc in list_all_documents(client):
         doc_id = doc["id"]
+        # Skip per-document fetches when the list payload has no legacy URLs and
+        # no separate draft copy (avoids hundreds of round trips on gateway data).
+        if "body" in doc:
+            _, list_suffixes = rewrite_value(doc.get("body") or {}, public_media_url)
+            if not list_suffixes and not doc.get("has_draft"):
+                continue
+
         # Read draft copy if present so we do not lose unpublished work.
-        detail_res = client.get(f"/api/documents/{doc_id}", params={"draft": "true"})
-        detail_res.raise_for_status()
+        detail_res = _get_with_retry(client, f"/api/documents/{doc_id}", params={"draft": "true"})
         detail = detail_res.json()
 
         body = detail.get("body") or {}
