@@ -169,6 +169,7 @@ editor = Editor(
     # Enables the image picker on ImageFields. The blog `image` is a JSONField, so
     # it gets no picker: paste a media URL into it (see schema.py).
     media_base=MEDIA_MOUNT_PATH if media else None,
+    media_public_url=os.environ.get("MEDIA_DERIVATIVES_PUBLIC_URL") if media else None,
     portal_url=PORTAL_URL,
 )
 gateway_admin = GatewayAdmin(

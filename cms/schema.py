@@ -67,11 +67,11 @@ def register_documents(cms: CMS) -> None:
             help_text=(
                 "The card and header image, as an object: {\"src\": ..., \"alt\": ...}. Both are "
                 "required and both are strings. Optional: type (\"image\" or \"video\"), fallbackSrc, "
-                "poster, link. For an image uploaded to the media library, src is the absolute URL "
-                "https://cms.joellithgow.com/media/iiif/<asset key>/full/1200,/0/default.webp (width "
-                "after full/ is yours to pick), because the site is static and a relative src would "
-                "resolve against Netlify. In the editor, Choose image picks one from the media library "
-                "and fills both; elsewhere, find the asset key with the media MCP's list_assets."
+                "poster, link. For an image uploaded to the media library, src is the direct public "
+                "rendition URL https://media.joellithgow.com/derivatives/<asset key>/full/1200,/0/default.webp, "
+                "served directly from the public R2 bucket so the static site never hits the CMS pod. "
+                "In the editor, Choose image picks one from the media library and fills both; elsewhere, "
+                "find the asset key with the media MCP's list_assets."
             ),
         )
         tags: list | None = TagsField()

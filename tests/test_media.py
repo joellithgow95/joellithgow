@@ -77,7 +77,7 @@ def test_no_bucket_means_no_media(tmp_path):
 @pytest.mark.asyncio
 async def test_media_routes_beat_the_cms_catch_all(site):
     client, _ = site
-    res = await client.get("/media/assets")
+    res = await client.get("/media/assets", cookies=session_cookie())
     assert res.status_code == 200
     assert [a["key"] for a in res.json()["assets"]] == [KEY]
 
@@ -114,12 +114,14 @@ async def test_the_admin_pages_send_a_signed_out_visitor_to_the_login(site, path
 
 
 @pytest.mark.asyncio
-async def test_reads_the_site_needs_are_public(site):
+async def test_reads_require_auth_by_default(site):
+    """Renditions are served directly from media.joellithgow.com, so pod reads require auth."""
     client, _ = site
-    assert (await client.get("/media/assets")).status_code == 200
-    # The image route is what <img src> hits. 404 would mean routing, not auth.
-    res = await client.get(f"/media/iiif/{KEY}/info.json")
-    assert res.status_code == 200
+    assert (await client.get("/media/assets")).status_code == 401
+    assert (await client.get(f"/media/iiif/{KEY}/info.json")).status_code == 401
+
+    assert (await client.get("/media/assets", headers={"Authorization": f"Bearer {API_KEY}"})).status_code == 200
+    assert (await client.get(f"/media/iiif/{KEY}/info.json", cookies=session_cookie())).status_code == 200
 
 
 @pytest.mark.asyncio
