@@ -6,7 +6,7 @@ Personal portfolio site for Joel Lithgow. Astro SSG frontend (Cloudflare Workers
 
 ## Where prod runs
 
-Prod runs in the k3s cluster (`jlithgow-ops`, `cluster/apps/astraeus-cms/`), **tailnet-only** at `http://hetzner-cloud:5200` (with `mcp-proxy` on `http://hetzner-cloud:5201`). Nothing on the CMS or MCP servers is exposed on a public tunnel.
+Prod runs in the k3s cluster (`jlithgow-ops`, `cluster/apps/astraeus-cms/`), **tailnet-only** at `http://hetzner-cloud:30820` (with `mcp-proxy` on `http://hetzner-cloud:30821`). Nothing on the CMS or MCP servers is exposed on a public tunnel.
 
 - **Deploy CMS code:** merge to `main` (`build-cms.yml` pushes `ghcr.io/joellithgow95/joellithgow-cms:jl-<joellithgow sha>-astraeus-<astraeus sha>`), then bump the image pin in jlithgow-ops (`deployment.yaml`, `mcp.yaml`, `gateways-daily.yaml`, `music-month.yaml`) to that tag and merge. Argo syncs it.
 - **Config / secrets:** `secrets.enc.yaml` (sops) in jlithgow-ops. Pods read it as plain env vars, so after a change run `kubectl -n astraeus rollout restart deploy/astraeus-cms`. Pocket ID OIDC credentials live in the `astraeus-oidc` Secret managed by `pocket-id-bootstrap`.
@@ -14,8 +14,8 @@ Prod runs in the k3s cluster (`jlithgow-ops`, `cluster/apps/astraeus-cms/`), **t
 - **Collab verification (ADR 024):** `CMS_VERIFY_COLLAB=1` applies rich-text collab steps on the server.
 - **Backups:** Litestream streams `content.db` and `media.db` to R2 (`jlithgow-ops-backups`, `astraeus-cms/prod/*.db`) and restores them into an empty volume on pod start. To get live prod locally, run `litestream restore` from R2.
 - **Public media:** post images point directly at `https://media.joellithgow.com/derivatives/...` (pre-rendered on upload into `jlithgow-media-public`). The public static site never hits the CMS pod.
-- **Site builds:** `.github/workflows/deploy-site.yml` joins Tailscale ephemerally via GitHub OIDC (`tag:ci-site-build`, reaching `hetzner-cloud:5200` only), fetches content with `ASTRAEUS_API_KEY`, and deploys to Cloudflare Workers. Publishing fires the workflow via `/api/site-deploy`.
-- **Editing:** edit in the tailnet shell at `http://hetzner-cloud:5200/editor/` (no cross-origin `embed.js` inline editor on the public site).
+- **Site builds:** `.github/workflows/deploy-site.yml` joins Tailscale ephemerally via GitHub OIDC (`tag:ci-site-build`, reaching `hetzner-cloud:30820` only), fetches content with `ASTRAEUS_API_KEY`, and deploys to Cloudflare Workers. Publishing fires the workflow via `/api/site-deploy`.
+- **Editing:** edit in the tailnet shell at `http://hetzner-cloud:30820/editor/` (no cross-origin `embed.js` inline editor on the public site).
 
 ---
 
