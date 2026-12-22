@@ -20,10 +20,10 @@ Personal portfolio site for Joel Lithgow — creative technologist. Built with A
                     (EC2 :8001)     (k3s cluster)
 ```
 
-- **Frontend**: Astro 5 static site, deployed to Netlify. Fetches all content via Astro Content Layer loaders at build time — no client-side CMS calls.
-- **CMS**: Astraeus (starlette-cms) running on a k3s cluster (managed in `jlithgow-ops`; staging is still on EC2). Exposes a REST API. Content is published manually via the editor UI or gateway syncs.
-- **Gateways**: Python workers that pull external data (Spotify liked tracks, iNaturalist observations) into the CMS as published data documents, one per item, synced daily by a CronJob in `jlithgow-ops`. Posts show that data through slices (see `docs/blog-conventions.md`).
-- **Backups**: Prod DB is streamed continuously to Cloudflare R2 by Litestream (`jlithgow-ops-backups`, `astraeus-cms/prod/content.db`) and restored on pod start. The nightly EC2 backup below covers the fallback box only and is stale.
+- **Frontend**: Astro 5 static site, deployed to Cloudflare Workers Static Assets by `.github/workflows/deploy-site.yml`. Fetches all content via Astro Content Layer loaders at build time over an ephemeral Tailscale OIDC connection — no client-side CMS calls.
+- **CMS**: Astraeus (`starlette-cms`) running tailnet-only on the k3s cluster (`http://hetzner-cloud:5200`, managed in `jlithgow-ops`), with Pocket ID passkey OIDC login (`auth.joellithgow.com`), `read_auth=True`, and direct `https://media.joellithgow.com` R2 renditions.
+- **Gateways**: Python workers that pull external data (Spotify liked tracks/albums, iNaturalist observations) into the CMS as published data documents, synced daily by a CronJob in `jlithgow-ops`. Posts show that data through slices (see `docs/blog-conventions.md`).
+- **Backups**: Prod `content.db` and `media.db` are streamed continuously to Cloudflare R2 by Litestream (`jlithgow-ops-backups`) and restored on pod start.
 
 ---
 

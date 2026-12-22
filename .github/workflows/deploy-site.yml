@@ -5,8 +5,14 @@
 # dispatches it on every publish (cms/site_deploy.py) and from the editor's
 # "Rebuild site" button. No branch previews: only main deploys.
 #
+# Reaching the tailnet-only CMS: when TS_SITE_BUILD_CLIENT_ID is set, the runner
+# joins Tailscale ephemerally via GitHub OIDC as `tag:ci-site-build` (which the
+# tailnet ACL permits to reach only hetzner-cloud:5200). No long-lived Tailscale
+# auth key is stored in GitHub. See jlithgow-ops/docs/ci-site-build.md.
+#
 # Repo secrets: CLOUDFLARE_API_TOKEN (Workers Scripts: Edit on the account only),
-# CLOUDFLARE_ACCOUNT_ID, ASTRAEUS_API_KEY (the build reads content from the CMS).
+# CLOUDFLARE_ACCOUNT_ID, ASTRAEUS_API_KEY (read access to the CMS).
+# Repo variables: TS_SITE_BUILD_CLIENT_ID, TS_SITE_BUILD_AUDIENCE, ASTRAEUS_URL.
 
 name: Deploy site
 
@@ -19,12 +25,11 @@ on:
       - 'scripts/**'
       - 'docs/**'
       - 'Dockerfile'
-      - 'docker-compose*.yml'
-      - 'Caddyfile'
       - 'pyproject.toml'
       - 'uv.lock'
       - '**.md'
       - '.github/workflows/build-cms.yml'
+      - '.github/workflows/renovate.yml'
   workflow_dispatch:
 
 # A burst of publishes queues one deploy behind the running one rather than a
@@ -39,15 +44,25 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write # GitHub OIDC token for ephemeral Tailscale join
     env:
-      ASTRAEUS_URL: https://cms.joellithgow.com
-      PUBLIC_CMS_BASE: https://cms.joellithgow.com
+      ASTRAEUS_URL: ${{ vars.ASTRAEUS_URL || 'http://hetzner-cloud:5200' }}
       ASTRAEUS_API_KEY: ${{ secrets.ASTRAEUS_API_KEY }}
       # Fail the build rather than publish an empty site (see astraeus-loader.ts).
       REQUIRE_CMS_CONTENT: '1'
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Join the tailnet
+        if: vars.TS_SITE_BUILD_CLIENT_ID != ''
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.TS_SITE_BUILD_CLIENT_ID }}
+          audience: ${{ vars.TS_SITE_BUILD_AUDIENCE }}
+          tags: tag:ci-site-build
+          version: 1.106.6
+          ping: hetzner-cloud
 
       - uses: actions/setup-node@v4
         with:
