@@ -1,7 +1,26 @@
 import { defineConfig } from 'astro/config';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import sitemap from '@astrojs/sitemap';
 import mdx from '@astrojs/mdx';
+
+function findLegacyMediaUrls(rootDir) {
+  const hits = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith('.html')) {
+        if (readFileSync(full, 'utf8').includes('cms.joellithgow.com/media/iiif/')) {
+          hits.push(full);
+        }
+      }
+    }
+  };
+  walk(rootDir);
+  return hits;
+}
 
 /**
  * Fail a production/staging build that fetched zero documents from Astraeus —
@@ -14,7 +33,7 @@ function cmsContentGuard() {
   return {
     name: 'cms-content-guard',
     hooks: {
-      'astro:build:done': ({ logger }) => {
+      'astro:build:done': ({ dir, logger }) => {
         const flag = process.env.REQUIRE_CMS_CONTENT;
         const required =
           flag !== undefined
@@ -29,6 +48,15 @@ function cmsContentGuard() {
           );
         }
         logger.info(`CMS content guard: ${loaded} documents loaded.`);
+
+        const legacyHits = findLegacyMediaUrls(fileURLToPath(dir));
+        if (legacyHits.length > 0) {
+          const msg = `Found legacy cms.joellithgow.com/media/iiif/ URLs in ${legacyHits.length} built HTML file(s). Run scripts/migrate_media_urls.py before dropping the public CMS tunnel.`;
+          if (process.env.FORBID_CMS_MEDIA_URLS === '1') {
+            throw new Error(msg);
+          }
+          logger.warn(msg);
+        }
       },
     },
   };

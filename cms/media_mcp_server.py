@@ -23,15 +23,20 @@ import os
 from astraeus_media.mcp.server import build_mcp_server
 
 PUBLIC_URL = "https://cms.joellithgow.com/media"
+DERIVATIVES_PUBLIC_URL = "https://media.joellithgow.com"
 
 MEDIA_URL = os.environ.get("MEDIA_URL", PUBLIC_URL)
 MEDIA_PUBLIC_URL = os.environ.get("MEDIA_PUBLIC_URL", PUBLIC_URL)
+MEDIA_DERIVATIVES_PUBLIC_URL = os.environ.get(
+    "MEDIA_DERIVATIVES_PUBLIC_URL", DERIVATIVES_PUBLIC_URL
+)
 MEDIA_API_KEY = os.environ.get("MEDIA_API_KEY")
 
 mcp = build_mcp_server(
     base_url=MEDIA_URL.rstrip("/"),
     api_key=MEDIA_API_KEY,
     public_url=MEDIA_PUBLIC_URL,
+    derivatives_public_url=MEDIA_DERIVATIVES_PUBLIC_URL or None,
 )
 
 

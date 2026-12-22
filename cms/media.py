@@ -68,6 +68,9 @@ def build_media(
             catalog_path=env.get("MEDIA_CATALOG_PATH", "./cms/data/media.db"),
             public_read=False,
             auth=media_auth(cms, env.get("MEDIA_API_KEY")),
+            # Renditions are served directly from media.joellithgow.com, so the
+            # pod's /media read routes require auth by default.
+            require_read_auth=env.get("MEDIA_REQUIRE_READ_AUTH", "1") == "1",
             # The CMS is mounted at "/", so its static files are not under /cms.
             tokens_url="/static/tokens.css",
             mount_path=MOUNT_PATH,
