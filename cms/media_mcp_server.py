@@ -11,18 +11,17 @@ Uploads go through upload_asset, which fetches a public https URL (SSRF-guarded 
     mcp-proxy at /mcp/media:
         uv run python -m cms.media_mcp_server --transport streamable-http --port 8004
 
-The sidecar sets MEDIA_URL to the in-cluster service, so the image URLs the
-tools return use MEDIA_PUBLIC_URL instead: posts are rendered on Netlify and
-need the absolute public address. Both default to the public URL so local stdio
-use works out of the box. MEDIA_API_KEY is the same key the CMS accepts as
-``Authorization: Bearer`` on /media (cms/media.py).
+The sidecar sets MEDIA_URL to the in-cluster service, so admin URLs use
+MEDIA_PUBLIC_URL (tailnet) and embeddable image URLs point directly at
+MEDIA_DERIVATIVES_PUBLIC_URL (public R2 derivatives). MEDIA_API_KEY is the same
+key the CMS accepts as ``Authorization: Bearer`` on /media (cms/media.py).
 """
 import argparse
 import os
 
 from astraeus_media.mcp.server import build_mcp_server
 
-PUBLIC_URL = "https://cms.joellithgow.com/media"
+PUBLIC_URL = "http://hetzner-cloud:30820/media"
 DERIVATIVES_PUBLIC_URL = "https://media.joellithgow.com"
 
 MEDIA_URL = os.environ.get("MEDIA_URL", PUBLIC_URL)

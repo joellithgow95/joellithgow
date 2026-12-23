@@ -15,9 +15,7 @@
     "format": "prettier --write \"**/*.{js,ts,astro,json,md,css}\"",
     "format:check": "prettier --check \"**/*.{js,ts,astro,json,md,css}\"",
     "validate": "npm run format:check && npm run lint && npm run check",
-    "clean": "rm -rf dist .astro",
-    "deploy": "npm run build && netlify deploy --prod --dir=dist",
-    "deploy:preview": "npm run build && netlify deploy --dir=dist"
+    "clean": "rm -rf dist .astro"
   },
   "keywords": [
     "astro",
