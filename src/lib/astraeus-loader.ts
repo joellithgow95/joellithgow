@@ -43,9 +43,8 @@ function getApiKey(): string | undefined {
  * collection is rejected by the astro:build:done guard in astro.config.mjs —
  * so a broken CMS can never publish an empty site.
  *
- * Source of truth is REQUIRE_CMS_CONTENT (set to "1" on prod/staging builds in
- * netlify.toml; unset for local/dev so the []-skip convenience survives). As a
- * zero-config fallback, any Netlify CONTEXT other than "dev" also activates it.
+ * Source of truth is REQUIRE_CMS_CONTENT (set to "1" in deploy-site.yml;
+ * unset for local/dev so the []-skip convenience survives).
  */
 export function isCmsContentRequired(): boolean {
   const flag = process.env.REQUIRE_CMS_CONTENT;

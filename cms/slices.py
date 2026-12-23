@@ -11,7 +11,7 @@ Each data source has its own block types rather than one block with a
 `source` choice, so the CMS can check what a slice holds when it is saved:
 a picked ref must exist and be the source's type (astraeus checks refs inside
 blocks), and a range must be two real dates in order. A bad slice fails at
-save instead of in the Netlify build.
+save instead of in the static site build.
 
 Example ``data`` value on a ``blog_post``::
 

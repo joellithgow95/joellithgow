@@ -95,7 +95,7 @@ register_blocks(cms)
 
 
 async def trigger_rebuild(request: Request) -> JSONResponse:
-    """Rebuild the static site on demand (Netlify and/or the GitHub deploy workflow).
+    """Rebuild the static site on demand via the GitHub deploy workflow.
 
     Backs the editor's manual "Rebuild site" button. Guarded by the standard
     write auth (session cookie or API key). Returns 503 when no target is

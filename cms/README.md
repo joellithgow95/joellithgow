@@ -6,7 +6,7 @@ Headless CMS backend for [joellithgow.com](https://joellithgow.com). Built with 
 
 ## What this is
 
-This directory contains the Astraeus CMS backend that serves as the content source for the portfolio site. The Astro frontend fetches content from the CMS API during the Netlify build, replacing the previous file-based Astro content collections for projects, blog posts, and experience entries.
+This directory contains the Astraeus CMS backend that serves as the content source for the portfolio site. The Astro frontend fetches content from the CMS API during the Cloudflare Workers deploy workflow (`.github/workflows/deploy-site.yml`), replacing the previous file-based Astro content collections for projects, blog posts, and experience entries.
 
 The `applications` collection remains file-based (local MDX) and is not served through Astraeus.
 
@@ -25,7 +25,6 @@ The `applications` collection remains file-based (local MDX) and is not served t
 
 ```bash
 # From repo root:
-make db-sync   # pull latest prod backup from EC2 (first time / when you need fresh content)
 make dev       # start local CMS + Astro HMR
 ```
 
@@ -47,8 +46,7 @@ Key variables:
 | `ASTRAEUS_URL` | CMS URL for the Astro frontend. Default: `http://localhost:8001` |
 | `ASTRAEUS_API_KEY` | API key for the Astro frontend. Default: `local-secret` |
 | `CMS_LOCAL_API_KEY` | API key for `cms-local` container. Default: `local-secret` |
-| `CMS_API_KEY` | API key for the EC2 prod instance (`cms-prod`) |
-| `CMS_STAGING_API_KEY` | API key for the EC2 staging instance (`cms-staging`) |
+| `CMS_API_KEY` | API key for prod (`astraeus-cms` in k3s) |
 | `DATABASE_URL` | SQLite path — set automatically by Docker Compose |
 
 ---
@@ -109,20 +107,18 @@ curl -s http://localhost:8001/api/experience \
 
 ---
 
-## Netlify webhook
+## Site deploy webhook
 
-To trigger a Netlify build when content is published in Astraeus:
-
-1. In the Netlify dashboard, go to **Site settings > Build & deploy > Build hooks** and create a new hook. Copy the webhook URL.
-
-2. In the Astraeus admin panel (or via API), register the webhook:
+Publishing content triggers `.github/workflows/deploy-site.yml` via the CMS's
+built-in `/api/site-deploy` hook (`cms/site_deploy.py`), which dispatches the
+workflow using `SITE_DEPLOY_TOKEN`:
 
 ```bash
 curl -X POST http://localhost:8001/api/webhooks \
   -H "Authorization: Bearer $ASTRAEUS_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "url": "https://api.netlify.com/build_hooks/YOUR_HOOK_ID",
+    "url": "http://localhost:8000/api/site-deploy?key=SITE_DEPLOY_HOOK_KEY",
     "events": ["document.published", "document.unpublished", "document.deleted", "changeset.published"]
   }'
 ```
@@ -135,73 +131,18 @@ full set: `document.created`, `document.updated`, `document.published`,
 **`changeset.published` matters.** Publishing a changeset fires it *once*
 instead of one `document.published` per member document (ADR 018 §4). A webhook
 subscribed only to document events therefore never rebuilds the site after a
-changeset publish — which is what the editor's Review & Publish flow and the AI
-chat both use.
-
-3. Publish a document to confirm the hook fires and a Netlify build is triggered.
-
-The build environment variables `ASTRAEUS_URL` and `ASTRAEUS_API_KEY` must be set in the Netlify dashboard under **Site settings > Environment variables** — they are intentionally omitted from `netlify.toml` to avoid committing credentials.
+changeset publish — which is what the editor's Review & Publish flow uses.
 
 ---
 
 ## Production deployment
 
-The CMS runs on EC2 behind Nginx. Both `cms-prod` (port 8000) and `cms-staging` (port 8001) are defined in `docker-compose.yml` and managed via `make` from the repo root.
+Production runs in k3s on `hetzner-cloud` (managed in `joellithgow95/jlithgow-ops`
+under `cluster/apps/astraeus-cms/`), tailnet-only on `http://hetzner-cloud:30820`
+(MCP proxy on `:30821`) with Pocket ID OIDC login and Litestream replication to R2.
 
-```bash
-make ssh              # SSH into EC2
-make staging-restart  # restart staging container
-make staging-restore  # restore latest backup into staging
-make backup           # trigger a prod backup right now
-```
-
-Caddy fronts the box and owns SSL (`Caddyfile`, deployed with `make caddy-deploy`).
-
-The instance has ~908MB of RAM and a 1GB swapfile at `/swapfile`, persisted in
-`/etc/fstab`. The swap was added when image builds still ran on the box and
-BuildKit was being OOM-killed; builds moved to CI, so it is now insurance
-rather than a requirement.
-
-### Deploying astraeus changes
-
-The image builds against a pinned astraeus commit (`ASTRAEUS_REF` in the
-Dockerfile). **Restarting a container does not pick up astraeus changes** — it
-reuses the image that was already built. Only a rebuild against a new ref does.
-
-```bash
-make deployed-ref     # which astraeus commit each container is running, vs latest main
-make staging-deploy   # build in CI + deploy to staging  (:8001)
-make prod-deploy      # build in CI + deploy to prod     (:8000)
-make prod-deploy-nobuild   # deploy the current image without rebuilding
-make staging-stop     # stop staging once you are done smoke-testing
-```
-
-**The image is built in CI, not on the box.** The instance has 908MB of RAM, and
-building there ran `git clone` plus a full `uv sync` resolution alongside the
-running services — BuildKit was OOM-killed repeatedly, surfacing as
-`grpc: the client connection is closing`. A 1GB swapfile made it survivable, but
-CI makes it free.
-
-`make staging-deploy` resolves astraeus `main` to a SHA, triggers
-`.github/workflows/build-cms.yml` with it, waits for the run, then pulls and
-restarts on the box. One image serves all four services — they differ only by
-command.
-
-The ref has to be a SHA rather than the branch name. Docker keys its layer cache
-on the literal command text, so `git checkout "main"` never changes: the clone
-layer is reused indefinitely and the build succeeds while silently shipping
-whatever `main` pointed at the first time it ran.
-
-The astraeus commit is baked into the image as `ASTRAEUS_REF`, which is what
-`deployed-ref` reads — the runtime image has no git, and a pulled image has no
-`.git` directory.
-
-Staging is not meant to run continuously. Bring it up to smoke-test a risky
-deploy — migrations, new env vars, anything touching startup — then
-`make staging-stop`. Drafts and changesets already cover content risk, and the
-local instance covers code; staging only covers *deployment*.
-
-Nightly prod backups run at 2am UTC via cron (`make cron-install` to set up).
+Images are built in CI (`.github/workflows/build-cms.yml`) against a pinned
+`ASTRAEUS_REF` SHA and deployed by bumping the image tag in `jlithgow-ops`.
 
 ---
 
